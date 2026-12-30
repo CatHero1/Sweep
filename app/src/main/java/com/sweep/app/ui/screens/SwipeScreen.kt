@@ -545,10 +545,12 @@ private fun InfoChip(entry: MediaEntry, modifier: Modifier = Modifier) {
 @Composable
 private fun PhotoFace(entry: MediaEntry) {
     var fullscreen by remember { mutableStateOf(false) }
+    // Fit (not Crop) so wide photos show whole instead of being center-cropped.
+    // Tap still opens a true full-screen view.
     AsyncImage(
         model = entry.uri,
         contentDescription = entry.name,
-        contentScale = ContentScale.Crop,
+        contentScale = ContentScale.Fit,
         modifier = Modifier.fillMaxSize().clickable { fullscreen = true }
     )
     if (fullscreen) {

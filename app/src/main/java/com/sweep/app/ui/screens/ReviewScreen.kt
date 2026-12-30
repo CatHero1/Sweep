@@ -1,5 +1,7 @@
 package com.sweep.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,14 +39,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.sweep.app.SweepViewModel
+import com.sweep.app.data.MediaEntry
 import com.sweep.app.data.MediaType
 import com.sweep.app.ui.formatBytes
 
 @Composable
 fun ReviewScreen(vm: SweepViewModel, onConfirm: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<MediaEntry?>(null) }
     val toBin = vm.trashSupported
 
     if (vm.queued.isEmpty()) {
@@ -60,9 +65,9 @@ fun ReviewScreen(vm: SweepViewModel, onConfirm: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(
                 if (toBin)
-                    "That's about ${formatBytes(vm.queuedBytes)}. These move to Recently Tossed, where you can bring any back for around 30 days."
+                    "That's about ${formatBytes(vm.queuedBytes)}. These move to Recently Tossed, where you can bring any back for around 30 days. Tap a photo to see it full screen first."
                 else
-                    "That's about ${formatBytes(vm.queuedBytes)}. This phone has no recycle bin, so they'll be removed for good.",
+                    "That's about ${formatBytes(vm.queuedBytes)}. This phone has no recycle bin, so they'll be removed for good. Tap a photo to see it full screen first.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
@@ -72,7 +77,11 @@ fun ReviewScreen(vm: SweepViewModel, onConfirm: () -> Unit) {
             items(vm.queued, key = { "${it.type}-${it.id}" }) { entry ->
                 Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = entry.type != MediaType.AUDIO) { preview = entry },
+                            contentAlignment = Alignment.Center
+                        ) {
                             if (entry.type == MediaType.AUDIO) {
                                 Icon(Icons.Filled.Audiotrack, null)
                             } else {
@@ -128,5 +137,22 @@ fun ReviewScreen(vm: SweepViewModel, onConfirm: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirming = false }) { Text("Not yet") } }
         )
+    }
+
+    val previewEntry = preview
+    if (previewEntry != null) {
+        Dialog(onDismissRequest = { preview = null }) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black).clickable { preview = null },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    previewEntry.uri,
+                    previewEntry.name,
+                    Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        }
     }
 }
